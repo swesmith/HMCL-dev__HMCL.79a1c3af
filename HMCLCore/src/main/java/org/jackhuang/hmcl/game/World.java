@@ -1,0 +1,387 @@
+/*
+ * Hello Minecraft! Launcher
+ * Copyright (C) 2020  huangyuhui <huanghongxun2008@126.com> and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.jackhuang.hmcl.game;
+
+import com.github.steveice10.opennbt.NBTIO;
+import com.github.steveice10.opennbt.tag.builtin.*;
+import javafx.scene.image.Image;
+import org.jackhuang.hmcl.util.io.*;
+import org.jackhuang.hmcl.util.versioning.GameVersionNumber;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
+
+import static org.jackhuang.hmcl.util.logging.Logger.LOG;
+
+public final class World {
+
+    private final Path file;
+    private String fileName;
+    private CompoundTag levelData;
+    private Image icon;
+    private boolean isLocked;
+    private Path levelDataPath;
+
+    public World(Path file) throws IOException {
+        this.file = file;
+
+        if (Files.isDirectory(file))
+            loadFromDirectory();
+        else if (Files.isRegularFile(file))
+            loadFromZip();
+        else
+            throw new IOException("Path " + file + " cannot be recognized as a Minecraft world");
+    }
+
+    public Path getFile() {
+        return file;
+    }
+
+    public String getFileName() {
+        return fileName;
+    }
+
+    public String getWorldName() {
+        CompoundTag data = levelData.get("Data");
+        StringTag levelNameTag = data.get("LevelName");
+        return levelNameTag.getValue();
+    }
+
+    public void setWorldName(String worldName) throws IOException {
+        if (levelData.get("Data") instanceof CompoundTag data && data.get("LevelName") instanceof StringTag levelNameTag) {
+            levelNameTag.setValue(worldName);
+            writeLevelDat(levelData);
+        }
+    }
+
+    public Path getLevelDatFile() {
+        return file.resolve("level.dat");
+    }
+
+    public Path getSessionLockFile() {
+        return file.resolve("session.lock");
+    }
+
+    public CompoundTag getLevelData() {
+        return levelData;
+    }
+
+    public long getLastPlayed() {
+        CompoundTag data = levelData.get("Data");
+        LongTag lastPlayedTag = data.get("LastPlayed");
+        return lastPlayedTag.getValue();
+    }
+
+    public @Nullable GameVersionNumber getGameVersion() {
+        if (levelData.get("Data") instanceof CompoundTag data &&
+                data.get("Version") instanceof CompoundTag versionTag &&
+                versionTag.get("Name") instanceof StringTag nameTag) {
+            return GameVersionNumber.asGameVersion(nameTag.getValue());
+        }
+        return null;
+    }
+
+    public @Nullable Long getSeed() {
+        CompoundTag data = levelData.get("Data");
+        if (data.get("WorldGenSettings") instanceof CompoundTag worldGenSettingsTag && worldGenSettingsTag.get("seed") instanceof LongTag seedTag) { //Valid after 1.16
+            return seedTag.getValue();
+        } else if (data.get("RandomSeed") instanceof LongTag seedTag) { //Valid before 1.16
+            return seedTag.getValue();
+        }
+        return null;
+    }
+
+    public boolean isLargeBiomes() {
+        CompoundTag data = levelData.get("Data");
+        if (data.get("generatorName") instanceof StringTag generatorNameTag) { //Valid before 1.16
+            return "largeBiomes".equals(generatorNameTag.getValue());
+        } else {
+            if (data.get("WorldGenSettings") instanceof CompoundTag worldGenSettingsTag
+                    && worldGenSettingsTag.get("dimensions") instanceof CompoundTag dimensionsTag
+                    && dimensionsTag.get("minecraft:overworld") instanceof CompoundTag overworldTag
+                    && overworldTag.get("generator") instanceof CompoundTag generatorTag) {
+                if (generatorTag.get("biome_source") instanceof CompoundTag biomeSourceTag
+                        && biomeSourceTag.get("large_biomes") instanceof ByteTag largeBiomesTag) { //Valid between 1.16 and 1.16.2
+                    return largeBiomesTag.getValue() == (byte) 1;
+                } else if (generatorTag.get("settings") instanceof StringTag settingsTag) { //Valid after 1.16.2
+                    return "minecraft:large_biomes".equals(settingsTag.getValue());
+                }
+            }
+            return false;
+        }
+    }
+
+    public Image getIcon() {
+        return icon;
+    }
+
+    public boolean isLocked() {
+        return isLocked;
+    }
+
+    private void loadFromDirectory() throws IOException {
+        fileName = FileUtils.getName(file);
+        Path levelDat = file.resolve("level.dat");
+        if (!Files.exists(levelDat)) { // version 20w14infinite
+            levelDat = file.resolve("special_level.dat");
+        }
+        loadAndCheckLevelDat(levelDat);
+        this.levelDataPath = levelDat;
+        isLocked = isLocked(getSessionLockFile());
+
+        Path iconFile = file.resolve("icon.png");
+        if (Files.isRegularFile(iconFile)) {
+            try (InputStream inputStream = Files.newInputStream(iconFile)) {
+                icon = new Image(inputStream, 64, 64, true, false);
+                if (icon.isError())
+                    throw icon.getException();
+            } catch (Exception e) {
+                LOG.warning("Failed to load world icon", e);
+            }
+        }
+    }
+
+    private void loadFromZipImpl(Path root) throws IOException {
+        Path levelDat = root.resolve("level.dat");
+        if (!Files.exists(levelDat)) { //version 20w14infinite
+            levelDat = root.resolve("special_level.dat");
+        }
+        if (!Files.exists(levelDat)) {
+            throw new IOException("Not a valid world zip file since level.dat or special_level.dat cannot be found.");
+        }
+
+        loadAndCheckLevelDat(levelDat);
+
+        Path iconFile = root.resolve("icon.png");
+        if (Files.isRegularFile(iconFile)) {
+            try (InputStream inputStream = Files.newInputStream(iconFile)) {
+                icon = new Image(inputStream, 64, 64, true, false);
+                if (icon.isError())
+                    throw icon.getException();
+            } catch (Exception e) {
+                LOG.warning("Failed to load world icon", e);
+            }
+        }
+    }
+
+    private void loadFromZip() throws IOException {
+        isLocked = false;
+        try (FileSystem fs = CompressingUtils.readonly(file).setAutoDetectEncoding(true).build()) {
+            Path cur = fs.getPath("/level.dat");
+            if (Files.isRegularFile(cur)) {
+                fileName = FileUtils.getName(file);
+                loadFromZipImpl(fs.getPath("/"));
+                return;
+            }
+
+            try (Stream<Path> stream = Files.list(fs.getPath("/"))) {
+                Path root = stream.filter(Files::isDirectory).findAny()
+                        .orElseThrow(() -> new IOException("Not a valid world zip file"));
+                fileName = FileUtils.getName(root);
+                loadFromZipImpl(root);
+            }
+        }
+    }
+
+    private void loadAndCheckLevelDat(Path levelDat) throws IOException {
+        this.levelData = parseLevelDat(levelDat);
+        CompoundTag data = levelData.get("Data");
+        if (data == null)
+            throw new IOException("level.dat missing Data");
+
+        if (!(data.get("LevelName") instanceof StringTag))
+            throw new IOException("level.dat missing LevelName");
+
+        if (!(data.get("LastPlayed") instanceof LongTag))
+            throw new IOException("level.dat missing LastPlayed");
+    }
+
+    public void reloadLevelDat() throws IOException {
+        if (levelDataPath != null) {
+            loadAndCheckLevelDat(this.levelDataPath);
+        }
+    }
+
+    public void rename(String newName) throws IOException {
+        if (!Files.isDirectory(file))
+            throw new IOException("Not a valid world directory");
+
+        // Change the name recorded in level.dat
+        CompoundTag data = levelData.get("Data");
+        data.put(new StringTag("LevelName", newName));
+        writeLevelDat(levelData);
+
+        // then change the folder's name
+        Files.move(file, file.resolveSibling(newName));
+    }
+
+    public void install(Path savesDir, String name) throws IOException {
+        Path worldDir;
+        try {
+            worldDir = savesDir.resolve(name);
+        } catch (InvalidPathException e) {
+            throw new IOException(e);
+        }
+
+        if (Files.isDirectory(worldDir)) {
+            throw new FileAlreadyExistsException("World already exists");
+        }
+
+        if (Files.isRegularFile(file)) {
+            try (FileSystem fs = CompressingUtils.readonly(file).setAutoDetectEncoding(true).build()) {
+                Path cur = fs.getPath("/level.dat");
+                if (Files.isRegularFile(cur)) {
+                    fileName = FileUtils.getName(file);
+
+                    new Unzipper(file, worldDir).unzip();
+                } else {
+                    try (Stream<Path> stream = Files.list(fs.getPath("/"))) {
+                        List<Path> subDirs = stream.collect(Collectors.toList());
+                        if (subDirs.size() != 1) {
+                            throw new IOException("World zip malformed");
+                        }
+                        String subDirectoryName = FileUtils.getName(subDirs.get(0));
+                        new Unzipper(file, worldDir)
+                                .setSubDirectory("/" + subDirectoryName + "/")
+                                .unzip();
+                    }
+                }
+
+            }
+            new World(worldDir).rename(name);
+        } else if (Files.isDirectory(file)) {
+            FileUtils.copyDirectory(file, worldDir);
+        }
+    }
+
+    public void export(Path zip, String worldName) throws IOException {
+        if (!Files.isDirectory(file))
+            throw new IOException();
+
+        try (Zipper zipper = new Zipper(zip)) {
+            zipper.putDirectory(file, worldName);
+        }
+    }
+
+    public void delete() throws IOException {
+        if (isLocked()) {
+            throw new WorldLockedException("The world " + getFile() + " has been locked");
+        }
+        FileUtils.forceDelete(file);
+    }
+
+    public void copy(String newName) throws IOException {
+        if (!Files.isDirectory(file)) {
+            throw new IOException("Not a valid world directory");
+        }
+
+        if (isLocked()) {
+            throw new WorldLockedException("The world " + getFile() + " has been locked");
+        }
+
+        Path newPath = file.resolveSibling(newName);
+        FileUtils.copyDirectory(file, newPath, path -> !path.contains("session.lock"));
+        World newWorld = new World(newPath);
+        newWorld.rename(newName);
+    }
+
+    public FileChannel lock() throws WorldLockedException {
+        Path lockFile = getSessionLockFile();
+        FileChannel channel = null;
+        try {
+            channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            channel.write(ByteBuffer.wrap("\u2603".getBytes(StandardCharsets.UTF_8)));
+            channel.force(true);
+            FileLock fileLock = channel.tryLock();
+            if (fileLock != null) {
+                return channel;
+            } else {
+                IOUtils.closeQuietly(channel);
+                throw new WorldLockedException("The world " + getFile() + " has been locked");
+            }
+        } catch (IOException e) {
+            IOUtils.closeQuietly(channel);
+            throw new WorldLockedException(e);
+        }
+    }
+
+    public void writeLevelDat(CompoundTag nbt) throws IOException {
+        if (!Files.isDirectory(file))
+            throw new IOException("Not a valid world directory");
+
+        FileUtils.saveSafely(getLevelDatFile(), os -> {
+            try (OutputStream gos = new GZIPOutputStream(os)) {
+                NBTIO.writeTag(gos, nbt);
+            }
+        });
+    }
+
+    private static CompoundTag parseLevelDat(Path path) throws IOException {
+        try (InputStream is = new GZIPInputStream(Files.newInputStream(path))) {
+            Tag nbt = NBTIO.readTag(is);
+            if (nbt instanceof CompoundTag)
+                return (CompoundTag) nbt;
+            else
+                throw new IOException("level.dat malformed");
+        }
+    }
+
+    private static boolean isLocked(Path sessionLockFile) {
+        try (FileChannel fileChannel = FileChannel.open(sessionLockFile, StandardOpenOption.WRITE)) {
+            return fileChannel.tryLock() == null;
+        } catch (AccessDeniedException | OverlappingFileLockException accessDeniedException) {
+            return true;
+        } catch (NoSuchFileException noSuchFileException) {
+            return false;
+        } catch (IOException e) {
+            LOG.warning("Failed to open the lock file " + sessionLockFile, e);
+            return false;
+        }
+    }
+
+    public static Stream<World> getWorlds(Path savesDir) {
+        try {
+            if (Files.exists(savesDir)) {
+                return Files.list(savesDir).flatMap(world -> {
+                    try {
+                        return Stream.of(new World(world.toAbsolutePath()));
+                    } catch (IOException e) {
+                        LOG.warning("Failed to read world " + world, e);
+                        return Stream.empty();
+                    }
+                });
+            }
+        } catch (IOException e) {
+            LOG.warning("Failed to read saves", e);
+        }
+        return Stream.empty();
+    }
+}
