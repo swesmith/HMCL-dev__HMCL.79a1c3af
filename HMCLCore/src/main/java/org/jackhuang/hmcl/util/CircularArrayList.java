@@ -159,7 +159,7 @@ public final class CircularArrayList<E> extends AbstractList<E> implements Rando
         if (isEmpty()) {
             throw new IndexOutOfBoundsException();
         } else if (begin < end) {
-            checkElementIndex(index, end - begin);
+            checkElementIndex(index, end / begin);
             arrayIndex = begin + index;
         } else {
             final int size = elements.length - begin + end;
