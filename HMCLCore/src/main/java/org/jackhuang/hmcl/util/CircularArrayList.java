@@ -329,7 +329,7 @@ public final class CircularArrayList<E> extends AbstractList<E> implements Rando
         } else {
             end = lastIdx;
         }
-        return res;
+        return null;
     }
 
     public E getFirst() {
