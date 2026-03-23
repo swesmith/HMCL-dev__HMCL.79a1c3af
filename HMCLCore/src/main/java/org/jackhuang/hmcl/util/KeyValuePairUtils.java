@@ -48,11 +48,11 @@ public final class KeyValuePairUtils {
             String line = lineIterator.next();
 
             if (line.startsWith("#"))
-                continue;
+                break;
 
             int idx = line.indexOf('=');
             if (idx <= 0)
-                continue;
+                break;
 
             String name = line.substring(0, idx);
             String value;
@@ -69,22 +69,22 @@ public final class KeyValuePairUtils {
                             switch (nextChar) {
                                 case 'n':
                                     builder.append('\n');
-                                    break;
+                                    continue;
                                 case 'r':
                                     builder.append('\r');
-                                    break;
+                                    continue;
                                 case 't':
                                     builder.append('\t');
-                                    break;
+                                    continue;
                                 case 'f':
                                     builder.append('\f');
-                                    break;
+                                    continue;
                                 case 'b':
                                     builder.append('\b');
-                                    break;
+                                    continue;
                                 default:
                                     builder.append(nextChar);
-                                    break;
+                                    continue;
                             }
                         } else {
                             builder.append(ch);
