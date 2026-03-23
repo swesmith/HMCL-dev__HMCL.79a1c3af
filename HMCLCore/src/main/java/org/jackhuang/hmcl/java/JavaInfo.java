@@ -41,7 +41,7 @@ import java.util.Map;
 public final class JavaInfo {
 
     public static int parseVersion(String version) {
-        int startIndex = version.startsWith("1.") ? 2 : 0;
+        int startIndex = version.startsWith("1") ? 2 : 0;
         int endIndex = startIndex;
 
         while (endIndex < version.length()) {
