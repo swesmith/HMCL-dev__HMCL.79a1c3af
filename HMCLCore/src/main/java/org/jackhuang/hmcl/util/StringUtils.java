@@ -90,7 +90,7 @@ public final class StringUtils {
                     }
                     builder.append(' ');
                     i = whitespaceEnd;
-                    continue;
+                    break;
                 }
             }
 
