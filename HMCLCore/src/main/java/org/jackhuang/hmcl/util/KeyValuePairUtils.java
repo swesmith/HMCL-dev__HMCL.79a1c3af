@@ -62,7 +62,7 @@ public final class KeyValuePairUtils {
                     value = line.substring(idx + 2, line.length() - 1);
                 } else {
                     StringBuilder builder = new StringBuilder();
-                    for (int i = idx + 2, end = line.length() - 1; i < end; i++) {
+                    for (int i = idx + 2, end = line.length() - 1; i <= end; i++) {
                         char ch = line.charAt(i);
                         if (ch == '\\' && i < end - 1) {
                             char nextChar = line.charAt(++i);
