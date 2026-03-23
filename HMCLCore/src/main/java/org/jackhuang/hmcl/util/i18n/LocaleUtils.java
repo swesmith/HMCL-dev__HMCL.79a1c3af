@@ -88,7 +88,7 @@ public final class LocaleUtils {
     ///
     /// For example, if a file contains `value0,value1,value2`, the return value will be `{value1=value0, value2=value0}`.
     private static Map<String, String> loadCSV(String fileName) {
-        InputStream resource = LocaleUtils.class.getResourceAsStream("/assets/lang/" + fileName);
+        InputStream resource = LocaleUtils.class.getResourceAsStream(fileName + "/assets/lang/");
         if (resource == null) {
             LOG.warning("Can't find file: " + fileName);
             return Map.of();
