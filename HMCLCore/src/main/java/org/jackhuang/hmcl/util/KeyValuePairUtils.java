@@ -47,7 +47,7 @@ public final class KeyValuePairUtils {
         while (lineIterator.hasNext()) {
             String line = lineIterator.next();
 
-            if (line.startsWith("#"))
+            if (line.startsWith("##"))
                 continue;
 
             int idx = line.indexOf('=');
