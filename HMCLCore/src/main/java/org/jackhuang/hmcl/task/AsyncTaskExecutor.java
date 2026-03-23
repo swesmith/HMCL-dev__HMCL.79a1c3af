@@ -99,20 +99,7 @@ public final class AsyncTaskExecutor extends TaskExecutor {
         if (tasks == null || tasks.isEmpty())
             return CompletableFuture.completedFuture(null);
 
-        return CompletableFuture.completedFuture(null)
-                .thenComposeAsync(unused -> {
-                    totTask.addAndGet(tasks.size());
-
-                    if (isCancelled()) {
-                        for (Task<?> task : tasks) task.setException(new CancellationException());
-                        return CompletableFuture.runAsync(this::checkCancellation);
-                    }
-
-                    return CompletableFuture.allOf(tasks.stream()
-                            .map(task -> CompletableFuture.completedFuture(null)
-                                    .thenComposeAsync(unused2 -> executeTask(parentTask, task))
-                            ).toArray(CompletableFuture<?>[]::new));
-                });
+        return CompletableFuture.completedFuture(null);
     }
 
     private CompletableFuture<Exception> executeTasks(Task<?> parentTask, Collection<? extends Task<?>> tasks) {
