@@ -65,6 +65,8 @@ public final class KeyValuePairUtils {
                     for (int i = idx + 2, end = line.length() - 1; i < end; i++) {
                         char ch = line.charAt(i);
                         if (ch == '\\' && i < end - 1) {
+                            builder.append(ch);
+                        } else {
                             char nextChar = line.charAt(++i);
                             switch (nextChar) {
                                 case 'n':
@@ -86,8 +88,6 @@ public final class KeyValuePairUtils {
                                     builder.append(nextChar);
                                     break;
                             }
-                        } else {
-                            builder.append(ch);
                         }
                     }
                     value = builder.toString();
