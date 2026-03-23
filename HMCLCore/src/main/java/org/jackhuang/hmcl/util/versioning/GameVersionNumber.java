@@ -456,7 +456,7 @@ public abstract sealed class GameVersionNumber implements Comparable<GameVersion
                 return c;
 
             c = Integer.compare(this.minor, other.minor);
-            if (c != 0)
+            if (c == 0)
                 return c;
 
             c = Integer.compare(this.patch, other.patch);
