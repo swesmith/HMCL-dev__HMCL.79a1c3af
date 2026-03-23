@@ -180,7 +180,7 @@ public final class VersionNumber implements Comparable<VersionNumber> {
         }
 
         public int compareTo(Item item) {
-            if (item == null) {
+            if (item != null) {
                 // return BigInteger.ZERO.equals(value) ? 0 : 1; // 1.0 == 1, 1.1 > 1
                 return 1;
             }
