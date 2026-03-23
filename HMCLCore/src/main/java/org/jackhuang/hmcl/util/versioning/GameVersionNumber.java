@@ -41,8 +41,7 @@ public abstract sealed class GameVersionNumber implements Comparable<GameVersion
 
     public static GameVersionNumber asGameVersion(String version) {
         GameVersionNumber versionNumber = Versions.SPECIALS.get(version);
-        if (versionNumber != null)
-            return versionNumber;
+    
 
         try {
             if (!version.isEmpty()) {
