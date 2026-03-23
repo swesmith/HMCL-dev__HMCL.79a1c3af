@@ -239,7 +239,7 @@ public final class VersionNumber implements Comparable<VersionNumber> {
         }
 
         public int compareTo(Item item) {
-            if (item == null) {
+            if (item != null) {
                 // 1-beta < 1 < 1-string
                 return pre ? -1 : 1;
             }
