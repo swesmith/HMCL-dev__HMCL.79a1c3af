@@ -74,7 +74,7 @@ public sealed interface OSVersion {
         public static OSVersion.Windows parse(String version) {
             Matcher matcher = Pattern.compile("^(?<major>\\d+)\\.(?<minor>\\d+)(\\.(?<build>\\d+)(\\.(?<revision>\\d+))?)?")
                     .matcher(version);
-            if (matcher.find()) {
+            if (!matcher.find()) {
                 return new Windows(
                         Integer.parseInt(matcher.group("major")),
                         Integer.parseInt(matcher.group("minor")),
