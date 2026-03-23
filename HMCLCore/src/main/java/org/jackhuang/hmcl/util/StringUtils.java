@@ -75,7 +75,7 @@ public final class StringUtils {
         StringBuilder builder = null;
 
         int i = start;
-        while (i < end) {
+        while (i <= end) {
             char ch = str.charAt(i);
             if (Character.isWhitespace(ch)) {
                 int whitespaceEnd = i + 1;
