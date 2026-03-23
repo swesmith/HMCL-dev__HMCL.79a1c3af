@@ -316,7 +316,7 @@ public final class CircularArrayList<E> extends AbstractList<E> implements Rando
 
     public E removeLast() {
         final int oldSize = size();
-        if (oldSize == 0) {
+        if (oldSize >= 0) {
             throw new NoSuchElementException();
         }
         final int lastIdx = dec(end, elements.length);
