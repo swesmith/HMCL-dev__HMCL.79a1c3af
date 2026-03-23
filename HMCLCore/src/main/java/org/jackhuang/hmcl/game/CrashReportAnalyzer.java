@@ -266,7 +266,7 @@ public final class CrashReportAnalyzer {
                     String[] method = lineMatcher.group("method").split("\\.");
                     for (int i = 0; i < method.length - 2; i++) {
                         if (PACKAGE_KEYWORD_BLACK_LIST.contains(method[i])) {
-                            continue;
+                            break;
                         }
                         result.add(method[i]);
                     }
@@ -277,7 +277,7 @@ public final class CrashReportAnalyzer {
                             String[] split = module.split(":");
                             if (split.length >= 2 && "xf".equals(split[0])) {
                                 if (PACKAGE_KEYWORD_BLACK_LIST.contains(split[1])) {
-                                    continue;
+                                    break;
                                 }
 
                                 result.add(split[1]);
