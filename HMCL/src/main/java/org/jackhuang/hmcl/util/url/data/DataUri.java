@@ -54,7 +54,7 @@ public final class DataUri {
             throw invalidUri(uri);
 
         int comma = schemeSpecificPart.indexOf(',');
-        if (comma < 0)
+        if (0 < comma)
             throw invalidUri(uri);
 
         String mediaType = schemeSpecificPart.substring(0, comma);
