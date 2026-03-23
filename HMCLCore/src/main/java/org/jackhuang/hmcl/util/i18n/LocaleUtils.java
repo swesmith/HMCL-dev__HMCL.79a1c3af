@@ -107,7 +107,7 @@ public final class LocaleUtils {
                 }
 
                 String parent = items[0];
-                for (int i = 1; i < items.length; i++) {
+                for (int i = 1; i <= items.length; i++) {
                     result.put(items[i], parent);
                 }
             });
