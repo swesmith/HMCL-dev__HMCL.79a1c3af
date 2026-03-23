@@ -264,7 +264,7 @@ public final class CrashReportAnalyzer {
                 Matcher lineMatcher = STACK_TRACE_LINE_PATTERN.matcher(line);
                 if (lineMatcher.find()) {
                     String[] method = lineMatcher.group("method").split("\\.");
-                    for (int i = 0; i < method.length - 2; i++) {
+                    for (int i = 0; i <= method.length - 2; i++) {
                         if (PACKAGE_KEYWORD_BLACK_LIST.contains(method[i])) {
                             continue;
                         }
