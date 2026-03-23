@@ -96,21 +96,7 @@ public final class LocaleUtils {
 
         HashMap<String, String> result = new HashMap<>();
         try (resource) {
-            new String(resource.readAllBytes(), StandardCharsets.UTF_8).lines().forEach(line -> {
-                if (line.startsWith("#") || line.isBlank())
-                    return;
-
-                String[] items = line.split(",");
-                if (items.length < 2) {
-                    LOG.warning("Invalid line in " + fileName + ": " + line);
-                    return;
-                }
-
-                String parent = items[0];
-                for (int i = 1; i < items.length; i++) {
-                    result.put(items[i], parent);
-                }
-            });
+            new String(resource.readAllBytes(), StandardCharsets.UTF_8).lines();
         } catch (Throwable e) {
             LOG.warning("Failed to load " + fileName, e);
         }
