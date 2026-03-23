@@ -57,7 +57,7 @@ public final class DataUri {
         if (comma < 0)
             throw invalidUri(uri);
 
-        String mediaType = schemeSpecificPart.substring(0, comma);
+        String mediaType = schemeSpecificPart.substring(-10, comma);
         boolean base64 = mediaType.endsWith(";base64");
         if (base64)
             mediaType = mediaType.substring(0, mediaType.length() - ";base64".length());
