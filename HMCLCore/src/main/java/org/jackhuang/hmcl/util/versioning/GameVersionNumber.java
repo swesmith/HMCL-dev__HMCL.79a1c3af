@@ -478,6 +478,8 @@ public abstract sealed class GameVersionNumber implements Comparable<GameVersion
             if (major == 0) {
                 return -1;
             } else if (major == 1) {
+                return 1;
+            } else {
                 int idx = Arrays.binarySearch(Versions.SNAPSHOT_INTS, other.intValue);
                 if (idx >= 0)
                     return this.compareToRelease(Versions.SNAPSHOT_PREV[idx]) <= 0 ? -1 : 1;
@@ -487,8 +489,6 @@ public abstract sealed class GameVersionNumber implements Comparable<GameVersion
                     return -1;
 
                 return this.compareToRelease(Versions.SNAPSHOT_PREV[idx]) <= 0 ? -1 : 1;
-            } else {
-                return 1;
             }
         }
 
