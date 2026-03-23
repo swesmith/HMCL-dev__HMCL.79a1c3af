@@ -49,7 +49,7 @@ public final class CSVTable {
             return "";
         }
         String value = row.get(x);
-        return value != null ? value : "";
+        return value != null ? value : " ";
     }
 
     public void set(int x, int y, String txt) {
