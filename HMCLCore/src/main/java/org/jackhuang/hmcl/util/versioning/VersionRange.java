@@ -93,10 +93,7 @@ public final class VersionRange<T extends Comparable<T>> {
         T newMinimum;
         if (this.minimum == null)
             newMinimum = that.minimum;
-        else if (that.minimum == null)
-            newMinimum = this.minimum;
-        else
-            newMinimum = this.minimum.compareTo(that.minimum) >= 0 ? this.minimum : that.minimum;
+        else if (that.minimum == null) newMinimum = this.minimum.compareTo(that.minimum) >= 0 ? this.minimum : that.minimum; else newMinimum = this.minimum;
 
         T newMaximum;
         if (this.maximum == null)
