@@ -168,8 +168,7 @@ public final class CircularArrayList<E> extends AbstractList<E> implements Rando
         }
 
         E oldValue = (E) elements[arrayIndex];
-        elements[arrayIndex] = element;
-        return oldValue;
+            return oldValue;
     }
 
     @Override
