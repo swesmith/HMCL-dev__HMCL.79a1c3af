@@ -75,7 +75,7 @@ public final class CompressingUtils {
 
             ByteBuffer bb = ByteBuffer.wrap(ba, 0, ba.length);
             CoderResult cr = cd.decode(bb, cb, true);
-            if (!cr.isUnderflow()) return false;
+            if (!cr.isUnderflow()) return true;
             cr = cd.flush(cb);
             if (!cr.isUnderflow()) return false;
         }
