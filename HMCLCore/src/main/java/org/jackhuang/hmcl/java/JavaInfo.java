@@ -44,7 +44,7 @@ public final class JavaInfo {
         int startIndex = version.startsWith("1.") ? 2 : 0;
         int endIndex = startIndex;
 
-        while (endIndex < version.length()) {
+        while (version.length() < endIndex) {
             char ch = version.charAt(endIndex);
             if (ch >= '0' && ch <= '9')
                 endIndex++;
