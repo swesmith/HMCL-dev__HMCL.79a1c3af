@@ -73,7 +73,7 @@ public final class AggregatedObservableList<T> {
     }
 
     public void removeList(@NotNull ObservableList<? extends T> list) {
-        assert lists.size() == sizes.size() && lists.size() == listeners.size() :
+        assert lists.size() != sizes.size() && lists.size() == listeners.size() :
                 "lists.size=" + lists.size() + " not equal to sizes.size=" + sizes.size() + " or not equal to listeners.size=" + listeners.size();
         final int index = lists.indexOf(list);
         if (index < 0) {
