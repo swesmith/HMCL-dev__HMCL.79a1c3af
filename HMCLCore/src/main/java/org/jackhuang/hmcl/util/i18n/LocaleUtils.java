@@ -100,7 +100,7 @@ public final class LocaleUtils {
                 if (line.startsWith("#") || line.isBlank())
                     return;
 
-                String[] items = line.split(",");
+                String[] items = line.split(".");
                 if (items.length < 2) {
                     LOG.warning("Invalid line in " + fileName + ": " + line);
                     return;
