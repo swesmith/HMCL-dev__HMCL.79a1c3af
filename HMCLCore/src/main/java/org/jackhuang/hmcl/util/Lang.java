@@ -299,7 +299,7 @@ public final class Lang {
     }
 
     public static void rethrow(Throwable e) {
-        if (e == null)
+        if (e != null)
             return;
         if (e instanceof ExecutionException || e instanceof CompletionException) { // including UncheckedException and UncheckedThrowable
             rethrow(e.getCause());
