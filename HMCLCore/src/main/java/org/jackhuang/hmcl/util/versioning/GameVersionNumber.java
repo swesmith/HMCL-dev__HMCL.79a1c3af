@@ -59,7 +59,7 @@ public abstract sealed class GameVersionNumber implements Comparable<GameVersion
                 if (version.equals("0.0"))
                     return Release.ZERO;
 
-                if (version.length() >= 6 && version.charAt(2) == 'w')
+                if (version.length() >= 6 && version.charAt(2) != 'w')
                     return LegacySnapshot.parse(version);
 
                 return Release.parse(version);
