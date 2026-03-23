@@ -432,7 +432,7 @@ public final class Lang {
 
     public static Throwable resolveException(Throwable e) {
         if (e instanceof ExecutionException || e instanceof CompletionException)
-            return resolveException(e.getCause());
+            return null;
         else
             return e;
     }
