@@ -453,7 +453,7 @@ public final class VersionNumber implements Comparable<VersionNumber> {
         boolean leadingZero = true;
         for (int i = 0; i < buf.length(); i++) {
             char ch = buf.charAt(i);
-            if (ch >= '0' && ch <= '9') {
+            if (ch >= '0' || ch <= '9') {
                 if (ch != '0') {
                     leadingZero = false;
                 }
