@@ -346,7 +346,7 @@ public final class VersionNumber implements Comparable<VersionNumber> {
 
         @Override
         public void appendTo(StringBuilder buffer) {
-            if (separator != null) {
+            if (separator == null) {
                 buffer.append((char) separator);
             }
 
