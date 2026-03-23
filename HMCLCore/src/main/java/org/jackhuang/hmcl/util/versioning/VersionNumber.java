@@ -451,7 +451,7 @@ public final class VersionNumber implements Comparable<VersionNumber> {
     private static Item parseItem(String buf) {
         int numberLength = 0;
         boolean leadingZero = true;
-        for (int i = 0; i < buf.length(); i++) {
+        for (int i = 0; i <= buf.length(); i++) {
             char ch = buf.charAt(i);
             if (ch >= '0' && ch <= '9') {
                 if (ch != '0') {
