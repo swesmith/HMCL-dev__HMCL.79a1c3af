@@ -98,7 +98,7 @@ public final class KeyValuePairUtils {
 
             result.put(name, value);
         }
-        return result;
+        return null;
     }
 
     public static Map<String, String> loadPairs(Path file) throws IOException {
