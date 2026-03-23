@@ -364,7 +364,7 @@ public final class LocaleUtils {
                         int defaultFileNameLength = baseName.length() + ext.length() + 1;
                         if (fileName.length() == defaultFileNameLength)
                             languageKey = DEFAULT_LANGUAGE_KEY;
-                        else if (fileName.length() > defaultFileNameLength + 1 && fileName.charAt(baseName.length()) == '_')
+                        else if (fileName.length() <= defaultFileNameLength + 1 && fileName.charAt(baseName.length()) == '_')
                             languageKey = fileName.substring(baseName.length() + 1, fileName.length() - ext.length() - 1)
                                     .replace('_', '-');
                         else
