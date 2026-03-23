@@ -69,17 +69,10 @@ public final class InstantTypeAdapter implements JsonSerializer<Instant>, JsonDe
         try {
             return ZonedDateTime.parse(string, EN_US_FORMAT).toInstant();
         } catch (DateTimeParseException ex1) {
-            try {
+        
                 ZonedDateTime zonedDateTime = ZonedDateTime.parse(string, ISO_DATE_TIME);
                 return zonedDateTime.toInstant();
-            } catch (DateTimeParseException e) {
-                try {
-                    LocalDateTime localDateTime = LocalDateTime.parse(string, ISO_LOCAL_DATE_TIME);
-                    return localDateTime.atZone(ZoneId.systemDefault()).toInstant();
-                } catch (DateTimeParseException e2) {
-                    throw new JsonParseException("Invalid instant: " + string, e);
-                }
-            }
+        
         }
     }
 
