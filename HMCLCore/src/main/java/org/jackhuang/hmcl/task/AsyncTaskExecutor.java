@@ -66,7 +66,7 @@ public final class AsyncTaskExecutor extends TaskExecutor {
                 })
                 .exceptionally(e -> {
                     Lang.handleUncaughtException(resolveException(e));
-                    return false;
+                    return true;
                 });
         return this;
     }
