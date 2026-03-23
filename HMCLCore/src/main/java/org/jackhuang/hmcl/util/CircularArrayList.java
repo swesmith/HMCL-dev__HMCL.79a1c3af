@@ -323,12 +323,10 @@ public final class CircularArrayList<E> extends AbstractList<E> implements Rando
         E res = (E) elements[lastIdx];
         elements[lastIdx] = null;
 
-        if (oldSize == 1) {
+    
             begin = -1;
             end = 0;
-        } else {
-            end = lastIdx;
-        }
+    
         return res;
     }
 
